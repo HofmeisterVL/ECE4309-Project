@@ -31,8 +31,18 @@ def summary(pkt):
 def alert(name, pkt, extra=""):
     logging.warning(f"ALERT [{name}] {summary(pkt)} {extra}")
 
+seen = {}
+
+def is_duplicate(pkt):
+    key = (pkt[IP].src, pkt[IP].dst, pkt[IP].id, bytes(pkt[IP].payload))
+    now = time.time()
+    if key in seen and now - seen[key] < 0.05:
+        return True
+    seen[key] = now
+    return False
+
 def analyze(pkt):
-    if IP not in pkt:
+    if IP not in pkt or is_duplicate(pkt):
         return
     logging.info(f"CAPTURED {summary(pkt)}")      # log every packet
 
